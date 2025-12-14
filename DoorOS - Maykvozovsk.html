@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DoorOS - Maykvozovsk</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Панель задач внизу */
+        .taskbar {
+            background: rgba(30, 30, 40, 0.95);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 60px;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo-taskbar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .taskbar-apps {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .taskbar-app {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 18px;
+        }
+
+        .taskbar-app:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Рабочий стол */
+        .desktop {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            overflow: auto;
+            align-content: start;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .desktop-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .icon-box {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s;
+        }
+
+        .desktop-icon:hover .icon-box {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .icon-label {
+            color: white;
+            font-size: 12px;
+            text-align: center;
+            max-width: 100px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            font-weight: 500;
+        }
+
+        /* Окна */
+        .window {
+            position: fixed;
+            background: var(--color-surface, #1a1a2e);
+            border-radius: 8px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            min-width: 400px;
+            max-width: 90vw;
+            max-height: 90vh;
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            animation: windowAppear 0.3s ease-out;
+        }
+
+        .window.active {
+            display: flex;
+        }
+
+        @keyframes windowAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .window-header {
+            background: linear-gradient(90deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: move;
+            user-select: none;
+        }
+
+        .window-title {
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .window-close {
+            background: #ff4757;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .window-close:hover {
+            background: #ff3838;
+            transform: scale(1.05);
+        }
+
+        .window-content {
+            padding: 16px;
+            overflow: auto;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            line-height: 1.6;
+            flex: 1;
+        }
+
+        /* Браузер */
+        .browser-toolbar {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .browser-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 4px;
+            color: white;
+            font-size: 12px;
+        }
+
+        .browser-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .browser-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Статья в браузере */
+        .article {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+
+        .article h2 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .article p {
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .article-highlight {
+            background: rgba(102, 126, 234, 0.2);
+            padding: 8px 12px;
+            border-left: 3px solid #667eea;
+            border-radius: 4px;
+            margin: 12px 0;
+            font-style: italic;
+        }
+
+        /* Приложения */
+        .app-window {
+            width: 600px;
+            height: 500px;
+        }
+
+        .browser-window {
+            width: 800px;
+            height: 600px;
+        }
+
+        .notepad-window {
+            width: 500px;
+            height: 400px;
+        }
+
+        .settings-window {
+            width: 450px;
+            height: 350px;
+        }
+
+        /* Текстовое поле для блокнота */
+        textarea {
+            width: 100%;
+            height: calc(100% - 10px);
+            background: rgba(0, 0, 0, 0.2);
+            border: none;
+            color: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: none;
+            border-radius: 4px;
+        }
+
+        textarea:focus {
+            outline: none;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        /* Маскот */
+        .mascot {
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle at 30% 30%, #ffd700, #ffaa00);
+            border-radius: 50%;
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            cursor: pointer;
+            animation: mascotBounce 2s infinite;
+            z-index: 100;
+        }
+
+        @keyframes mascotBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .mascot-message {
+            position: fixed;
+            bottom: 150px;
+            right: 20px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            max-width: 200px;
+            display: none;
+            animation: messageAppear 0.3s ease-out;
+            z-index: 100;
+        }
+
+        .mascot-message.show {
+            display: block;
+        }
+
+        @keyframes messageAppear {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .settings-option {
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .settings-label {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        .settings-value {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12px;
+        }
+
+        /* Кнопки */
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Маскот Майк -->
+    <div class="mascot" onclick="showMascotMessage()">👁️</div>
+    <div class="mascot-message" id="mascotMsg"></div>
+
+    <!-- Рабочий стол -->
+    <div class="desktop" id="desktop">
+        <div class="desktop-icon" ondblclick="openApp('notepad')">
+            <div class="icon-box">📝</div>
+            <div class="icon-label" data-ru="Блокнот" data-en="Notepad">Блокнот</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('browser')">
+            <div class="icon-box">🌐</div>
+            <div class="icon-label" data-ru="Браузер" data-en="Browser">Браузер</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('calculator')">
+            <div class="icon-box">🧮</div>
+            <div class="icon-label" data-ru="Калькулятор" data-en="Calculator">Калькулятор</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('settings')">
+            <div class="icon-box">⚙️</div>
+            <div class="icon-label" data-ru="Параметры" data-en="Settings">Параметры</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('about')">
+            <div class="icon-box">ℹ️</div>
+            <div class="icon-label" data-ru="О системе" data-en="About System">О системе</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('music')">
+            <div class="icon-box">🎵</div>
+            <div class="icon-label" data-ru="Музыка" data-en="Music Player">Музыка</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('files')">
+            <div class="icon-box">📁</div>
+            <div class="icon-label" data-ru="Файлы" data-en="File Manager">Файлы</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('gallery')">
+            <div class="icon-box">🖼️</div>
+            <div class="icon-label" data-ru="Галерея" data-en="Gallery">Галерея</div>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('studio')">
+            <div class="icon-box">🎨</div>
+            <div class="icon-label" data-ru="Студия" data-en="Studio">Студия</div>
+        </div>
+    </div>
+
+    <!-- Окно блокнота -->
+    <div class="window notepad-window active" id="notepadWindow" style="left: 50px; top: 50px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">📝 Блокнот</div>
+            <button class="window-close" onclick="closeApp('notepad')">✕</button>
+        </div>
+        <div class="window-content">
+            <textarea placeholder="Введите текст...">Добро пожаловать в DoorOS!
+
+Это тестовая версия операционной системы компании Maykvozovsk.
+
+Наша компания предлагает:
+✓ Бесплатное программное обеспечение
+✓ Простой и понятный интерфейс
+✓ Надежную поддержку
+✓ Инновационные решения</textarea>
+        </div>
+    </div>
+
+    <!-- Окно браузера -->
+    <div class="window browser-window" id="browserWindow" style="left: 150px; top: 100px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">🌐 Браузер DoorOS</div>
+            <button class="window-close" onclick="closeApp('browser')">✕</button>
+        </div>
+        <div class="browser-toolbar">
+            <input class="browser-input" type="text" value="maykvozovsk.com" readonly>
+            <button onclick="loadArticle()">Загрузить</button>
+        </div>
+        <div class="window-content" id="browserContent">
+            <div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">
+                Нажмите "Загрузить" чтобы открыть статью о Maykvozovsk
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно калькулятора -->
+    <div class="window app-window" id="calculatorWindow" style="left: 300px; top: 150px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">🧮 Калькулятор</div>
+            <button class="window-close" onclick="closeApp('calculator')">✕</button>
+        </div>
+        <div class="window-content">
+            <input type="text" id="calcDisplay" class="browser-input" readonly style="font-size: 24px; text-align: right; margin-bottom: 10px;">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+                <button onclick="appendCalc('7')">7</button>
+                <button onclick="appendCalc('8')">8</button>
+                <button onclick="appendCalc('9')">9</button>
+                <button onclick="appendCalc('/')">/</button>
+                
+                <button onclick="appendCalc('4')">4</button>
+                <button onclick="appendCalc('5')">5</button>
+                <button onclick="appendCalc('6')">6</button>
+                <button onclick="appendCalc('*')">*</button>
+                
+                <button onclick="appendCalc('1')">1</button>
+                <button onclick="appendCalc('2')">2</button>
+                <button onclick="appendCalc('3')">3</button>
+                <button onclick="appendCalc('-')">-</button>
+                
+                <button onclick="appendCalc('0')">0</button>
+                <button onclick="appendCalc('.')">.</button>
+                <button onclick="calculateResult()" style="grid-column: span 2;">=</button>
+            </div>
+            <button onclick="clearCalc()" style="width: 100%; margin-top: 10px;">Очистить</button>
+        </div>
+    </div>
+
+    <!-- Окно параметров -->
+    <div class="window settings-window" id="settingsWindow" style="left: 400px; top: 200px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">⚙️ Параметры</div>
+            <button class="window-close" onclick="closeApp('settings')">✕</button>
+        </div>
+        <div class="window-content">
+            <div class="settings-option">
+                <div class="settings-label">ОПЕРАЦИОННАЯ СИСТЕМА</div>
+                <div class="settings-value">DoorOS v1.0</div>
+            </div>
+            <div class="settings-option">
+                <div class="settings-label">ВЕРСИЯ</div>
+                <div class="settings-value">Beta (Тестовая версия)</div>
+            </div>
+            <div class="settings-option">
+                <div class="settings-label">КОМПАНИЯ</div>
+                <div class="settings-value">Maykvozovsk™</div>
+            </div>
+            <div class="settings-option">
+                <div class="settings-label">СТАТУС</div>
+                <div class="settings-value">✓ Работает корректно</div>
+            </div>
+            <button style="width: 100%; margin-top: 10px;">Проверить обновления</button>
+        </div>
+    </div>
+
+    <!-- Окно "О системе" -->
+    <div class="window app-window" id="aboutWindow" style="left: 500px; top: 250px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">ℹ️ О системе DoorOS</div>
+            <button class="window-close" onclick="closeApp('about')">✕</button>
+        </div>
+        <div class="window-content about-window">
+            <h2 style="color: #667eea; margin-bottom: 12px;">DoorOS v1.0</h2>
+            <p>Революционная операционная система от компании Maykvozovsk! 🎉</p>
+            
+            <div class="article-highlight">
+                Maykvozovsk объединяет инновационность Microsoft с дружелюбностью Майка Возовского!
+            </div>
+            
+            <h3 style="color: #764ba2; font-size: 14px; margin-top: 12px;">Преимущества:</h3>
+            <ul style="margin-left: 16px;">
+                <li>✓ Полностью бесплатное ПО</li>
+                <li>✓ Интуитивный интерфейс</li>
+                <li>✓ Поддержка русского языка</li>
+                <li>✓ Быстрая работа</li>
+                <li>✓ Официальный маскот 👁️</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Окно музыкального плеера -->
+    <div class="window app-window" id="musicWindow" style="left: 600px; top: 300px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">🎵 <span data-ru="Музыка" data-en="Music Player">Музыка</span></div>
+            <button class="window-close" onclick="closeApp('music')">✕</button>
+        </div>
+        <div class="window-content">
+            <div style="text-align: center; padding: 30px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">🎵</div>
+                <div style="margin-bottom: 16px;">
+                    <div style="color: #667eea; font-weight: 600; margin-bottom: 4px;" data-ru="Сейчас играет" data-en="Now Playing">Сейчас играет</div>
+                    <div style="font-size: 12px;">DoorOS Anthem</div>
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: center; margin: 20px 0;">
+                    <button onclick="alert('▶ Playing...')" style="padding: 8px 16px;">⏮ Пред</button>
+                    <button onclick="alert('♪ Playing DoorOS Anthem')" style="padding: 8px 16px;">▶ Плей</button>
+                    <button onclick="alert('⏸ Paused')" style="padding: 8px 16px;">⏸ Пауза</button>
+                    <button onclick="alert('⏭ Next...')" style="padding: 8px 16px;">След ⏭</button>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); height: 4px; border-radius: 2px; margin: 20px 0; overflow: hidden;">
+                    <div style="height: 100%; width: 35%; background: #667eea;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно менеджера файлов -->
+    <div class="window app-window" id="filesWindow" style="left: 350px; top: 350px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">📁 <span data-ru="Файлы" data-en="File Manager">Файлы</span></div>
+            <button class="window-close" onclick="closeApp('files')">✕</button>
+        </div>
+        <div class="window-content">
+            <div style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px; margin-bottom: 12px; font-size: 11px;">
+                📂 C:\Users\DoorOS\Documents
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 6px; background: rgba(102,126,234,0.1); border-radius: 4px;">
+                    <span>📁</span>
+                    <span data-ru="Проекты" data-en="Projects">Проекты</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 6px; background: rgba(102,126,234,0.1); border-radius: 4px;">
+                    <span>📁</span>
+                    <span data-ru="Изображения" data-en="Pictures">Изображения</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 6px; background: rgba(102,126,234,0.1); border-radius: 4px;">
+                    <span>📁</span>
+                    <span data-ru="Документы" data-en="Documents">Документы</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 6px;">
+                    <span>📄</span>
+                    <span>readme.txt</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 6px;">
+                    <span>📄</span>
+                    <span>DoorOS_Info.pdf</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно галереи -->
+    <div class="window app-window" id="galleryWindow" style="left: 700px; top: 100px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">🖼️ <span data-ru="Галерея" data-en="Gallery">Галерея</span></div>
+            <button class="window-close" onclick="closeApp('gallery')">✕</button>
+        </div>
+        <div class="window-content">
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                <div style="aspect-ratio: 1; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;" title="DoorOS Screenshot">
+                    <span style="font-size: 32px;">🖼️</span>
+                </div>
+                <div style="aspect-ratio: 1; background: linear-gradient(135deg, #764ba2, #667eea); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;" title="Maykvozovsk Logo">
+                    <span style="font-size: 32px;">🎨</span>
+                </div>
+                <div style="aspect-ratio: 1; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;" title="Mike Wazowski">
+                    <span style="font-size: 32px;">👁️</span>
+                </div>
+                <div style="aspect-ratio: 1; background: linear-gradient(135deg, #764ba2, #667eea); border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer;" title="DoorOS Interface">
+                    <span style="font-size: 32px;">🌐</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно студии -->
+    <div class="window app-window" id="studioWindow" style="left: 100px; top: 400px;">
+        <div class="window-header" onmousedown="dragWindow(event)">
+            <div class="window-title">🎨 <span data-ru="Студия" data-en="Studio">Студия</span></div>
+            <button class="window-close" onclick="closeApp('studio')">✕</button>
+        </div>
+        <div class="window-content">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div>
+                    <div style="color: #667eea; font-weight: 600; font-size: 12px; margin-bottom: 6px;" data-ru="Инструменты" data-en="Tools">Инструменты</div>
+                    <div style="display: flex; gap: 4px;">
+                        <button style="padding: 6px 8px; font-size: 14px;">✏️</button>
+                        <button style="padding: 6px 8px; font-size: 14px;">🎨</button>
+                        <button style="padding: 6px 8px; font-size: 14px;">📐</button>
+                        <button style="padding: 6px 8px; font-size: 14px;">🧹</button>
+                    </div>
+                </div>
+                <div>
+                    <div style="color: #667eea; font-weight: 600; font-size: 12px; margin-bottom: 6px;" data-ru="Цвета" data-en="Colors">Цвета</div>
+                    <div style="display: flex; gap: 4px;">
+                        <div style="width: 24px; height: 24px; background: #667eea; border-radius: 4px; cursor: pointer; border: 2px solid white;"></div>
+                        <div style="width: 24px; height: 24px; background: #764ba2; border-radius: 4px; cursor: pointer;"></div>
+                        <div style="width: 24px; height: 24px; background: #ff4757; border-radius: 4px; cursor: pointer;"></div>
+                        <div style="width: 24px; height: 24px; background: #ffd700; border-radius: 4px; cursor: pointer;"></div>
+                    </div>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); border-radius: 4px; padding: 8px; min-height: 100px; border: 2px dashed rgba(255,255,255,0.2);">
+                    <div style="color: rgba(255,255,255,0.5); text-align: center; font-size: 12px;" data-ru="Нарисуйте здесь" data-en="Draw here">Нарисуйте здесь</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель задач -->
+    <div class="taskbar">
+        <div class="logo-taskbar" title="Главное меню">M</div>
+        <div class="taskbar-apps" id="taskbarApps"></div>
+        <div style="margin-left: auto; display: flex; gap: 6px;">
+            <button class="lang-btn active" onclick="setLanguage('ru')" style="padding: 6px 12px; font-size: 11px;">РУ</button>
+            <button class="lang-btn" onclick="setLanguage('en')" style="padding: 6px 12px; font-size: 11px;">EN</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLanguage = 'ru';
+
+        const translations = {
+            ru: {
+                notepad_title: 'Блокнот',
+                browser_title: 'Браузер',
+                calculator_title: 'Калькулятор',
+                settings_title: 'Параметры',
+                about_title: 'О системе',
+                notepad_content: `Добро пожаловать в DoorOS!
+
+Это тестовая версия операционной системы компании Maykvozovsk.
+
+Наша компания предлагает:
+✓ Бесплатное программное обеспечение
+✓ Простой и понятный интерфейс
+✓ Надежную поддержку
+✓ Инновационные решения`,
+                browser_placeholder: 'Нажмите "Загрузить" чтобы открыть статью о Maykvozovsk',
+                load_button: 'Загрузить',
+                clear_button: 'Очистить',
+                check_updates: 'Проверить обновления',
+                close_button: '✕',
+                os_name: 'DoorOS v1.0',
+                version: 'Beta (Тестовая версия)',
+                company: 'Maykvozovsk™',
+                status: '✓ Работает корректно',
+                about_content: `<h2 style="color: #667eea; margin-bottom: 12px;">DoorOS v1.0</h2>
+                    <p>Революционная операционная система от компании Maykvozovsk! 🎉</p>
+                    
+                    <div class="article-highlight">
+                        Maykvozovsk объединяет инновационность Microsoft с дружелюбностью Майка Возовского!
+                    </div>
+                    
+                    <h3 style="color: #764ba2; font-size: 14px; margin-top: 12px;">Преимущества:</h3>
+                    <ul style="margin-left: 16px;">
+                        <li>✓ Полностью бесплатное ПО</li>
+                        <li>✓ Интуитивный интерфейс</li>
+                        <li>✓ Поддержка русского языка</li>
+                        <li>✓ Быстрая работа</li>
+                        <li>✓ Официальный маскот 👁️</li>
+                    </ul>`,
+                article_welcome: '🎉 Добро пожаловать на Maykvozovsk!',
+                article_description: 'Maykvozovsk — это революционная ИТ-компания, которая переосмысляет подход к программному обеспечению и технологиям.',
+                article_history: 'Наша История',
+                article_history_text: 'Компания была основана с простой идеей: объединить инновационность технологических гигантов с дружелюбностью и простотой, вдохновившись легендарным Майком Возовским из "Корпорации Монстров"!',
+                mascot_highlight: 'Майк Возовский — официальный маскот Maykvozovsk! 👁️',
+                article_advantages: 'Наши Преимущества',
+                article_dooros: 'DoorOS — Наша Флагманская ОС',
+                article_dooros_text: 'DoorOS (Door Operating System) — это современная операционная система нового поколения, созданная с учетом потребностей пользователей во всем мире.',
+                article_dooros_highlight: 'DoorOS v1.0 сочетает мощь, простоту и красоту в одном пакете!',
+                article_why: 'Почему Maykvozovsk?',
+                article_why_text: 'Мы верим, что технология должна быть доступной каждому. Как Майк Возовский не сдается перед трудностями, так и мы не прекращаем работу над улучшением наших продуктов.',
+                article_why_motto: 'Наш девиз: "Простота, доступность и инновация — вот наш путь!"',
+                article_join: '🎯 Присоединяйся к нам!',
+                article_join_text: 'Скачайте DoorOS прямо сейчас и почувствуйте разницу. Это совершенно бесплатно и абсолютно безопасно!',
+                article_version: 'Версия: Beta 1.0'
+            },
+            en: {
+                notepad_title: 'Notepad',
+                browser_title: 'Browser',
+                calculator_title: 'Calculator',
+                settings_title: 'Settings',
+                about_title: 'About System',
+                notepad_content: `Welcome to DoorOS!
+
+This is a test version of the Maykvozovsk operating system.
+
+Our company offers:
+✓ Free software
+✓ Simple and intuitive interface
+✓ Reliable support
+✓ Innovative solutions`,
+                browser_placeholder: 'Click "Load" to open the article about Maykvozovsk',
+                load_button: 'Load',
+                clear_button: 'Clear',
+                check_updates: 'Check for updates',
+                close_button: '✕',
+                os_name: 'DoorOS v1.0',
+                version: 'Beta (Test version)',
+                company: 'Maykvozovsk™',
+                status: '✓ Working correctly',
+                about_content: `<h2 style="color: #667eea; margin-bottom: 12px;">DoorOS v1.0</h2>
+                    <p>Revolutionary operating system from Maykvozovsk! 🎉</p>
+                    
+                    <div class="article-highlight">
+                        Maykvozovsk combines Microsoft's innovation with Mike Wazowski's friendliness!
+                    </div>
+                    
+                    <h3 style="color: #764ba2; font-size: 14px; margin-top: 12px;">Advantages:</h3>
+                    <ul style="margin-left: 16px;">
+                        <li>✓ Completely free software</li>
+                        <li>✓ Intuitive interface</li>
+                        <li>✓ Multi-language support</li>
+                        <li>✓ Fast performance</li>
+                        <li>✓ Official mascot 👁️</li>
+                    </ul>`,
+                article_welcome: '🎉 Welcome to Maykvozovsk!',
+                article_description: 'Maykvozovsk is a revolutionary IT company that reimagines the approach to software and technology.',
+                article_history: 'Our Story',
+                article_history_text: 'The company was founded with a simple idea: to combine the innovation of tech giants with friendliness and simplicity, inspired by the legendary Mike Wazowski from "Monsters, Inc"!',
+                mascot_highlight: 'Mike Wazowski is the official mascot of Maykvozovsk! 👁️',
+                article_advantages: 'Our Advantages',
+                article_dooros: 'DoorOS — Our Flagship OS',
+                article_dooros_text: 'DoorOS (Door Operating System) is a modern next-generation operating system created with the needs of users worldwide in mind.',
+                article_dooros_highlight: 'DoorOS v1.0 combines power, simplicity and beauty in one package!',
+                article_why: 'Why Maykvozovsk?',
+                article_why_text: 'We believe that technology should be accessible to everyone. Like Mike Wazowski never gives up in the face of difficulties, we never stop working on improving our products.',
+                article_why_motto: 'Our motto: "Simplicity, accessibility and innovation — that\'s our path!"',
+                article_join: '🎯 Join us!',
+                article_join_text: 'Download DoorOS right now and feel the difference. It\'s completely free and absolutely safe!',
+                article_version: 'Version: Beta 1.0'
+            }
+        };
+
+        const apps = {
+            notepad: { title_key: 'notepad_title', window: 'notepadWindow' },
+            browser: { title_key: 'browser_title', window: 'browserWindow' },
+            calculator: { title_key: 'calculator_title', window: 'calculatorWindow' },
+            settings: { title_key: 'settings_title', window: 'settingsWindow' },
+            about: { title_key: 'about_title', window: 'aboutWindow' },
+            music: { title_key: 'music_title', window: 'musicWindow' },
+            files: { title_key: 'files_title', window: 'filesWindow' },
+            gallery: { title_key: 'gallery_title', window: 'galleryWindow' },
+            studio: { title_key: 'studio_title', window: 'studioWindow' }
+        };
+
+        let draggedWindow = null;
+        let offsetX = 0;
+        let offsetY = 0;
+        let openWindows = new Set(['notepad']);
+
+        function openApp(appName) {
+            const app = apps[appName];
+            if (!app) return;
+
+            const window = document.getElementById(app.window);
+            window.classList.add('active');
+            openWindows.add(appName);
+            updateTaskbar();
+            bringToFront(window);
+        }
+
+        function closeApp(appName) {
+            const app = apps[appName];
+            if (!app) return;
+
+            const window = document.getElementById(app.window);
+            window.classList.remove('active');
+            openWindows.delete(appName);
+            updateTaskbar();
+        }
+
+        function updateTaskbar() {
+            const taskbar = document.getElementById('taskbarApps');
+            taskbar.innerHTML = '';
+            openWindows.forEach(appName => {
+                const app = apps[appName];
+                const appBtn = document.createElement('div');
+                appBtn.className = 'taskbar-app';
+                appBtn.title = app.title;
+                appBtn.innerHTML = appName === 'notepad' ? '📝' : 
+                                  appName === 'browser' ? '🌐' :
+                                  appName === 'calculator' ? '🧮' :
+                                  appName === 'settings' ? '⚙️' : 'ℹ️';
+                appBtn.onclick = () => toggleWindowVisible(appName);
+                taskbar.appendChild(appBtn);
+            });
+        }
+
+        function toggleWindowVisible(appName) {
+            const app = apps[appName];
+            const window = document.getElementById(app.window);
+            if (window.classList.contains('active')) {
+                window.classList.remove('active');
+            } else {
+                window.classList.add('active');
+                bringToFront(window);
+            }
+        }
+
+        function t(key) {
+            return translations[currentLanguage][key] || key;
+        }
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Обновить кнопки языка
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Обновить все элементы с data атрибутами
+            document.querySelectorAll('[data-ru][data-en]').forEach(el => {
+                el.textContent = currentLanguage === 'ru' ? el.dataset.ru : el.dataset.en;
+            });
+
+            // Обновить содержимое блокнота
+            const textarea = document.querySelector('.notepad-window textarea');
+            if (textarea) {
+                textarea.placeholder = t('notepad_content').split('\n')[0];
+                textarea.value = t('notepad_content');
+            }
+
+            // Обновить браузер
+            const browserInput = document.querySelector('.browser-input');
+            if (browserInput) {
+                browserInput.parentElement.nextElementSibling.textContent = t('load_button');
+            }
+            const browserContent = document.getElementById('browserContent');
+            if (browserContent && browserContent.innerHTML.includes('нажмите')) {
+                browserContent.innerHTML = `<div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">${t('browser_placeholder')}</div>`;
+            }
+
+            // Обновить параметры
+            const settingsOptions = document.querySelectorAll('.settings-option');
+            if (settingsOptions.length > 0) {
+                const settingsLabels = ['OS_NAME', 'version', 'company', 'status'];
+                const settingsKeys = ['os_name', 'version', 'company', 'status'];
+                settingsOptions.forEach((option, index) => {
+                    if (index < settingsKeys.length) {
+                        option.innerHTML = `
+                            <div class="settings-label">${settingsLabels[index]}</div>
+                            <div class="settings-value">${t(settingsKeys[index])}</div>
+                        `;
+                    }
+                });
+            }
+
+            // Обновить кнопку обновлений
+            const checkUpdateBtn = document.querySelector('.settings-window button:last-of-type');
+            if (checkUpdateBtn) {
+                checkUpdateBtn.textContent = t('check_updates');
+            }
+
+            // Обновить содержимое "О системе"
+            const aboutContent = document.querySelector('.about-window .window-content');
+            if (aboutContent) {
+                aboutContent.innerHTML = t('about_content');
+            }
+
+            // Очистить браузер если там была статья на другом языке
+            if (browserContent && browserContent.innerHTML.includes('article')) {
+                browserContent.innerHTML = `<div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">${t('browser_placeholder')}</div>`;
+            }
+        }
+
+        function dragWindow(event) {
+            draggedWindow = event.target.closest('.window-header').closest('.window');
+            const rect = draggedWindow.getBoundingClientRect();
+            offsetX = event.clientX - rect.left;
+            offsetY = event.clientY - rect.top;
+            document.addEventListener('mousemove', moveWindow);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        function moveWindow(event) {
+            if (draggedWindow) {
+                draggedWindow.style.left = (event.clientX - offsetX) + 'px';
+                draggedWindow.style.top = (event.clientY - offsetY) + 'px';
+            }
+        }
+
+        function stopDrag() {
+            document.removeEventListener('mousemove', moveWindow);
+            document.removeEventListener('mouseup', stopDrag);
+            draggedWindow = null;
+        }
+
+        function bringToFront(window) {
+            document.querySelectorAll('.window').forEach(w => {
+                w.style.zIndex = '1000';
+            });
+            window.style.zIndex = '1001';
+        }
+
+        // Калькулятор
+        let calcValue = '';
+        function appendCalc(val) {
+            calcValue += val;
+            document.getElementById('calcDisplay').value = calcValue;
+        }
+
+        function clearCalc() {
+            calcValue = '';
+            document.getElementById('calcDisplay').value = '';
+        }
+
+        function calculateResult() {
+            try {
+                calcValue = eval(calcValue).toString();
+                document.getElementById('calcDisplay').value = calcValue;
+            } catch (e) {
+                document.getElementById('calcDisplay').value = 'Ошибка';
+                calcValue = '';
+            }
+        }
+
+        // Браузер
+        function loadArticle() {
+            let content = '';
+            
+            if (currentLanguage === 'ru') {
+                content = `
+                    <div class="article">
+                        <h2>${t('article_welcome')}</h2>
+                        <p>${t('article_description')}</p>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_history')}</h2>
+                        <p>${t('article_history_text')}</p>
+                        <div class="article-highlight">
+                            ${t('mascot_highlight')}
+                        </div>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_advantages')}</h2>
+                        <ul style="margin-left: 16px; color: rgba(255,255,255,0.9);">
+                            <li><strong>✓ Полностью бесплатное ПО</strong> — Все наши продукты и услуги совершенно бесплатны! Никаких скрытых платежей.</li>
+                            <li><strong>✓ Простой интерфейс</strong> — Дизайн, который понимают все, от детей до пенсионеров. Как Майк: простой, добрый и всем понятный.</li>
+                            <li><strong>✓ Поддержка 24/7</strong> — Наша команда всегда готова помочь вам в любой момент.</li>
+                            <li><strong>✓ Инновационные решения</strong> — Мы постоянно развиваемся и внедряем новые технологии.</li>
+                            <li><strong>✓ Безопасность данных</strong> — Защита ваших данных — наш приоритет номер один.</li>
+                        </ul>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_dooros')}</h2>
+                        <p>${t('article_dooros_text')}</p>
+                        <div class="article-highlight">
+                            ${t('article_dooros_highlight')}
+                        </div>
+                        <p><strong>Основные возможности:</strong></p>
+                        <ul style="margin-left: 16px; color: rgba(255,255,255,0.9);">
+                            <li>⚡ Молниеносная скорость работы</li>
+                            <li>🎨 Интуитивный пользовательский интерфейс</li>
+                            <li>🌍 Поддержка всех языков мира</li>
+                            <li>🔒 Передовая система безопасности</li>
+                            <li>🛠️ Встроенные полезные приложения</li>
+                        </ul>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_why')}</h2>
+                        <p>${t('article_why_text')}</p>
+                        <p><strong>${t('article_why_motto')}</strong></p>
+                    </div>
+
+                    <div class="article" style="background: rgba(102, 126, 234, 0.2); border: 2px solid #667eea;">
+                        <h2>${t('article_join')}</h2>
+                        <p>${t('article_join_text')}</p>
+                        <p style="margin-top: 12px;"><strong>${t('article_version')}</strong></p>
+                    </div>
+                `;
+            } else {
+                content = `
+                    <div class="article">
+                        <h2>${t('article_welcome')}</h2>
+                        <p>${t('article_description')}</p>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_history')}</h2>
+                        <p>${t('article_history_text')}</p>
+                        <div class="article-highlight">
+                            ${t('mascot_highlight')}
+                        </div>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_advantages')}</h2>
+                        <ul style="margin-left: 16px; color: rgba(255,255,255,0.9);">
+                            <li><strong>✓ Completely free software</strong> — All our products and services are absolutely free! No hidden payments.</li>
+                            <li><strong>✓ Simple interface</strong> — A design that everyone understands, from children to pensioners. Like Mike: simple, kind and understandable to all.</li>
+                            <li><strong>✓ 24/7 Support</strong> — Our team is always ready to help you anytime.</li>
+                            <li><strong>✓ Innovative solutions</strong> — We are constantly evolving and implementing new technologies.</li>
+                            <li><strong>✓ Data Security</strong> — Protecting your data is our number one priority.</li>
+                        </ul>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_dooros')}</h2>
+                        <p>${t('article_dooros_text')}</p>
+                        <div class="article-highlight">
+                            ${t('article_dooros_highlight')}
+                        </div>
+                        <p><strong>Key features:</strong></p>
+                        <ul style="margin-left: 16px; color: rgba(255,255,255,0.9);">
+                            <li>⚡ Lightning-fast performance</li>
+                            <li>🎨 Intuitive user interface</li>
+                            <li>🌍 Support for all world languages</li>
+                            <li>🔒 Advanced security system</li>
+                            <li>🛠️ Built-in useful applications</li>
+                        </ul>
+                    </div>
+
+                    <div class="article">
+                        <h2>${t('article_why')}</h2>
+                        <p>${t('article_why_text')}</p>
+                        <p><strong>${t('article_why_motto')}</strong></p>
+                    </div>
+
+                    <div class="article" style="background: rgba(102, 126, 234, 0.2); border: 2px solid #667eea;">
+                        <h2>${t('article_join')}</h2>
+                        <p>${t('article_join_text')}</p>
+                        <p style="margin-top: 12px;"><strong>${t('article_version')}</strong></p>
+                    </div>
+                `;
+            }
+            document.getElementById('browserContent').innerHTML = content;
+        }
+
+        // Маскот
+        const mascotMessagesRu = [
+            'Привет! Я Майк Возовский! 👁️',
+            'Добро пожаловать в DoorOS!',
+            'Помните: все просто! 😄',
+            'Попробуйте открыть браузер! 🌐',
+            'Наша ОС совершенно бесплатна! 🎉',
+            'Обращайтесь к нам в любое время! 💙',
+            'DoorOS — просто, но мощно!',
+            'Я здесь для вас! 👁️✨'
+        ];
+
+        const mascotMessagesEn = [
+            'Hello! I\'m Mike Wazowski! 👁️',
+            'Welcome to DoorOS!',
+            'Remember: everything is simple! 😄',
+            'Try opening the browser! 🌐',
+            'Our OS is completely free! 🎉',
+            'Contact us anytime! 💙',
+            'DoorOS — simple but powerful!',
+            'I\'m here for you! 👁️✨'
+        ];
+
+        function showMascotMessage() {
+            const msg = document.getElementById('mascotMsg');
+            const messages = currentLanguage === 'ru' ? mascotMessagesRu : mascotMessagesEn;
+            const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+            msg.textContent = randomMsg;
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 3000);
+        }
+
+        updateTaskbar();
+    </script>
+</body>
+</html>
